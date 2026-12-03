@@ -1,10 +1,15 @@
+import argparse
+import json
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
+from verify_data import verify_data
 
+ROOT = Path(__file__).resolve().parent
 GENRES = ["Драма", "Комедия", "Фантастика", "Детектив", "Приключения"]
 
 
@@ -75,3 +80,44 @@ def generate(profile, rules):
     rng = np.random.default_rng(profile["seed"])
     catalog = make_catalog(profile, rules, rng)
     return catalog, make_ratings(catalog, profile, rules, rng)
+
+
+def write_csv(frame: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False, encoding="utf-8-sig", float_format="%.10g", lineterminator="\r\n")
+
+
+def write_dataset(catalog: Catalog, ratings: pd.DataFrame, output: Path) -> None:
+    write_csv(catalog.movies, output / "movies.csv")
+    write_csv(catalog.users, output / "users.csv")
+    write_csv(ratings, output / "ratings.csv")
+    write_csv(catalog.movie_parameters, output / "private/movie_parameters.csv")
+    write_csv(catalog.user_parameters, output / "private/user_parameters.csv")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Сгенерировать CSV с синтетическими данными RatingFilm")
+    parser.add_argument("--profile", choices=("quick", "main", "fallback"), default="main")
+    parser.add_argument("--output", type=Path, required=True, help="Новый каталог для таблиц CSV")
+    args = parser.parse_args()
+    output = args.output
+    try:
+        if output.exists():
+            raise ValueError(f"Каталог {output} уже существует. Укажите новый путь.")
+        config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+        profile = config["profiles"][args.profile]
+        catalog, ratings = generate(profile, config["generator"])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix=".ratingfilm-", dir=output.parent) as temp:
+            staged = Path(temp) / "data"
+            write_dataset(catalog, ratings, staged)
+            verify_data(staged, profile, include_private=True)
+            staged.rename(output)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Выгрузка не выполнена. {error}\n")
+    print(f"Данные сохранены в {output}. Фильмов {len(catalog.movies)}, "
+          f"пользователей {len(catalog.users)}, оценок {len(ratings)}.")
+
+
+if __name__ == "__main__":
+    main()

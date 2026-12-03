@@ -13,11 +13,6 @@ from analysis import GROUPS, METHODS, TOPS
 COLORS = ["#456B9B", "#127E78", "#BD592D"]
 
 
-def csv(frame, path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path, index=False, encoding="utf-8-sig", float_format="%.10g")
-
-
 def charts(folder, movies, train, tops, scores):
     folder.mkdir(parents=True, exist_ok=True)
     movie_counts = train.groupby("movie_id").size().reindex(movies["movie_id"], fill_value=0)

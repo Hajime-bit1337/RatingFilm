@@ -20,6 +20,17 @@ python run.py --profile main
 
 Проверить расчёты по сохранённым CSV можно отдельно: `python verify_results.py --profile main`. Этот скрипт пересчитывает прогнозы через стандартную библиотеку Python.
 
+## Отдельная выгрузка данных
+
+Из корня проекта после установки зависимостей запустите генератор с новым выходным каталогом. Профиль `main` использует seed `20261118` из `config.json`.
+
+```sh
+python generate.py --profile main --output runs/main-data
+python verify_data.py --profile main --data-dir runs/main-data --include-private
+```
+
+Готовые таблицы основного прогона лежат в [runs/main/data](runs/main/data). Их можно проверить командой `python verify_data.py --profile main --include-private` на Python 3.11 без установки зависимостей. Для аналитики и моделей используются `movies.csv`, `users.csv` и `ratings.csv`. В подкаталоге `private/` лежат скрытые параметры симуляции для проверки генерации.
+
 ## Как устроена работа
 
 | Что искать | Где лежит |

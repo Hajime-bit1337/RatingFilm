@@ -7,13 +7,20 @@ import numpy as np
 import pandas as pd
 
 from analysis import (
-    METHODS, fit, genres_summary, metrics, period_stability, predict, rankings,
-    select_alpha, smooth, temporal_split,
+    METHODS,
+    fit,
+    genres_summary,
+    metrics,
+    period_stability,
+    predict,
+    rankings,
+    select_alpha,
+    smooth,
+    temporal_split,
 )
-from generate import generate, make_ratings
-from research import paired_intervals, error_examples, write_html
-from reporting import charts, csv, write_report
-
+from generate import generate, make_ratings, write_csv, write_dataset
+from reporting import charts, write_report
+from research import error_examples, paired_intervals, write_html
 
 ROOT = Path(__file__).resolve().parent
 
@@ -146,13 +153,9 @@ def run(config, profile_name, output):
     checks.add("Тестовые группы покрывают все события без пересечений",
                scores.loc[scores["group"].ne("Все")].groupby("method")["n_events"].sum().eq(len(test)).all())
 
-    csv(catalog.movies, output / "data/movies.csv")
-    csv(catalog.users, output / "data/users.csv")
-    csv(ratings, output / "data/ratings.csv")
-    csv(catalog.movie_parameters, output / "data/private/movie_parameters.csv")
-    csv(catalog.user_parameters, output / "data/private/user_parameters.csv")
+    write_dataset(catalog, ratings, output / "data")
     for name, table in tops.items():
-        csv(table, output / f"results/rankings/{name}.csv")
+        write_csv(table, output / f"results/rankings/{name}.csv")
     split_rows = [
         {"part": name, "n_events": len(part), "start": part["timestamp"].min(),
          "end": part["timestamp"].max()}
@@ -179,7 +182,7 @@ def run(config, profile_name, output):
     if not overlaps.empty:
         result_tables["top_overlap"] = overlaps
     for name, table in result_tables.items():
-        csv(table, output / f"results/{name}.csv")
+        write_csv(table, output / f"results/{name}.csv")
     charts(output / "results/figures", catalog.movies, train, tops, scores)
     write_report(output / "report.md", profile_name, profile, parts, alpha, validation_scores,
                  scores, tops, genre_stats, period_scores, overlaps, checks.rows, intervals, test_predictions)
